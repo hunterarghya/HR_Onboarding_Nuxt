@@ -49,10 +49,38 @@ describe('GET /auth/google/callback', () => {
 })
 
 describe('GET /api/whatsapp/status', () => {
-  it('reports the client state to signed-in users', async () => {
+  it('reports the idle client state before Connect WhatsApp is clicked', async () => {
     const res = await api('GET', '/api/whatsapp/status')
     expect(res.status).toBe(200)
-    expect(res.body).toEqual({ status: expect.stringMatching(/^(initializing|error)$/), qrCodeData: null })
+    expect(res.body).toEqual({
+      status: expect.stringMatching(/^(disconnected|initializing|error)$/),
+      qrCodeData: null,
+      phase: expect.any(String),
+      lastError: res.body.lastError === null ? null : expect.any(String)
+    })
+  })
+})
+
+describe('POST /api/whatsapp/connect', () => {
+  itRequiresLogin('POST', '/api/whatsapp/connect')
+
+  it('starts the on-demand WhatsApp client for signed-in users', async () => {
+    const res = await api('POST', '/api/whatsapp/connect')
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({
+      status: expect.stringMatching(/^(initializing|error|qr|ready|authenticated)$/),
+      qrCodeData: null
+    })
+  })
+})
+
+describe('POST /api/whatsapp/disconnect', () => {
+  itRequiresLogin('POST', '/api/whatsapp/disconnect')
+
+  it('stops the WhatsApp client and returns disconnected state', async () => {
+    const res = await api('POST', '/api/whatsapp/disconnect')
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ status: 'disconnected', qrCodeData: null, phase: 'idle', lastError: null })
   })
 })
 

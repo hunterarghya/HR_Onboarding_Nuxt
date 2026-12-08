@@ -70,6 +70,8 @@ export interface EmailTemplate {
 export interface WAStatus {
   status: string
   qrCodeData: string | null
+  phase?: string | null
+  lastError?: string | null
 }
 
 export interface WAGroup {

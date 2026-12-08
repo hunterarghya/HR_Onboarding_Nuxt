@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import pkg, { type Client as WAClient, type ClientOptions } from 'whatsapp-web.js'
 import qrcode from 'qrcode'
-import fs from 'fs'
-import path from 'path'
 import { config } from '~~/server/config/env'
+import { roleDuties } from '~~/server/core/app-role'
 import { fetchMessagesSince } from './fetch-back'
 
 const { Client, LocalAuth } = pkg
@@ -17,29 +19,101 @@ export interface WhatsAppPdf {
   timestamp: Date
 }
 
+export interface WhatsAppClientStatus {
+  status: string
+  qrCodeData: string | null
+  phase: string
+  lastError: string | null
+}
+
+const AUTH_PATH = './whatsapp-auth'
+const SESSION_PATH = path.join(AUTH_PATH, 'session')
+const CACHE_PATH = path.join(AUTH_PATH, '.wwebjs_cache')
+const LAUNCH_TIMEOUT_MS = 180_000
+const PROTOCOL_TIMEOUT_MS = 180_000
+const AUTH_TIMEOUT_MS = 180_000
+const MAX_START_FAILURES = 3
+
 let client: WAClient | null = null
 let qrCodeData: string | null = null
-let status = 'initializing'
+let status = 'disconnected'
+let phase = 'idle'
+let lastError: string | null = null
 let initialized = false
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 let nudgeTimer: ReturnType<typeof setTimeout> | null = null
 let destroying: Promise<void> | null = null
-/** Failed starts in a row; reset once WhatsApp gets as far as a QR code or a login */
+/** Failed starts in a row; reset once WhatsApp gets as far as a QR code, a login, or a manual retry */
 let startFailures = 0
+let attempt = 0
+let attemptStartedAt = 0
 
-const AUTH_PATH = './whatsapp-auth'
+const elapsedMs = () => (attemptStartedAt ? Date.now() - attemptStartedAt : 0)
 
-const reapStrayChromium = (): void => {
-  if (process.platform !== 'linux') return
+const waLog = (step: string, details?: string): void => {
+  console.log(`[WA][attempt=#${attempt}][+${elapsedMs()}ms][${phase}] ${step}${details ? ` | ${details}` : ''}`)
+}
+
+const waErr = (step: string, err?: unknown): void => {
+  const detail = err instanceof Error ? `${err.name}: ${err.message}` : err ? String(err) : ''
+  console.error(`[WA][attempt=#${attempt}][+${elapsedMs()}ms][${phase}] ERROR ${step}${detail ? ` | ${detail}` : ''}`)
+}
+
+const memSnapshot = (): string => {
+  const freeMiB = Math.round(os.freemem() / (1024 * 1024))
+  const totalMiB = Math.round(os.totalmem() / (1024 * 1024))
+  const load = os.loadavg().map(n => n.toFixed(2)).join(',')
+  return `freeMem=${freeMiB}/${totalMiB}MiB loadAvg=[${load}]`
+}
+
+const reapStrayChromium = (): boolean => {
+  if (process.platform !== 'linux') return false
   try {
     // Only kill leftover Chromium processes holding this app's WhatsApp session directory
     execFileSync('pkill', ['-9', '-f', 'whatsapp-auth/session'], { stdio: 'ignore' })
+    return true
   } catch {
     // pkill exits 1 when no matching process exists
+    return false
   }
 }
 
-export const destroyWhatsApp = async (): Promise<void> => {
+const cleanupLocks = (dir: string): number => {
+  if (!fs.existsSync(dir)) return 0
+  let removed = 0
+  try {
+    const files = fs.readdirSync(dir)
+    for (const file of files) {
+      const fullPath = path.join(dir, file)
+      if (fs.lstatSync(fullPath).isDirectory()) {
+        removed += cleanupLocks(fullPath)
+      } else if (file === 'SingletonLock') {
+        try {
+          fs.unlinkSync(fullPath)
+          removed++
+        } catch {
+          // lock file already gone or in use; safe to ignore
+        }
+      }
+    }
+  } catch {
+    // best-effort cleanup; a missing or unreadable dir is not an error
+  }
+  return removed
+}
+
+/** Deletes the stored WhatsApp login (LocalAuth's session folder); the next start asks for a new QR scan. */
+const clearSavedLogin = (): void => {
+  waLog('Clearing saved WhatsApp login (session folder)')
+  try {
+    fs.rmSync(SESSION_PATH, { recursive: true, force: true })
+    waLog('Saved WhatsApp login cleared')
+  } catch (err) {
+    waErr('Could not clear saved login', err)
+  }
+}
+
+export const destroyWhatsApp = async (nextStatus = 'disconnected'): Promise<void> => {
   if (retryTimer) {
     clearTimeout(retryTimer)
     retryTimer = null
@@ -51,24 +125,42 @@ export const destroyWhatsApp = async (): Promise<void> => {
   if (destroying) return destroying
 
   destroying = (async () => {
+    const teardownStart = Date.now()
     const current = client
     client = null
+    qrCodeData = null
+
+    const browserProc = current?.pupBrowser?.process() ?? null
+    waLog('destroyWhatsApp() started', `hasClient=${Boolean(current)} browserPid=${browserProc?.pid ?? 'none'} nextStatus=${nextStatus}`)
+
     if (current) {
-      const browserProc = current.pupBrowser?.process()
       try {
         await current.destroy()
-      } catch {
-        // the browser may already be gone
+        waLog('client.destroy() finished', `took=${Date.now() - teardownStart}ms`)
+      } catch (err) {
+        waErr('client.destroy() threw (browser may already be gone)', err)
       }
-      if (browserProc && !browserProc.killed) {
+
+      if (browserProc && browserProc.exitCode === null && !browserProc.killed) {
         try {
-          browserProc.kill('SIGKILL')
-        } catch {
-          // process already exited
+          browserProc.kill('SIGTERM')
+          waLog('Sent SIGTERM to browser process', `pid=${browserProc.pid}`)
+          await new Promise(resolve => setTimeout(resolve, 1000))
+          if (browserProc.exitCode === null && !browserProc.killed) {
+            browserProc.kill('SIGKILL')
+            waLog('Escalated to SIGKILL on browser process', `pid=${browserProc.pid}`)
+          }
+        } catch (err) {
+          waErr('Failed killing browser process', err)
         }
       }
     }
-    reapStrayChromium()
+
+    const reaped = reapStrayChromium()
+    initialized = false
+    status = nextStatus
+    if (nextStatus !== 'error') phase = 'idle'
+    waLog('destroyWhatsApp() complete', `strayReaped=${reaped} took=${Date.now() - teardownStart}ms`)
   })().finally(() => {
     destroying = null
   })
@@ -76,158 +168,237 @@ export const destroyWhatsApp = async (): Promise<void> => {
   return destroying
 }
 
-const scheduleRestart = async (delayMs: number, wipeOnRepeatedFailures = false): Promise<void> => {
+const scheduleRestart = async (delayMs: number): Promise<void> => {
   if (retryTimer || destroying) return
-  await destroyWhatsApp()
-  if (wipeOnRepeatedFailures && startFailures >= 2) clearSavedLogin()
-  initialized = false
+  waLog('Scheduling restart', `delayMs=${delayMs} preserveSession=true`)
+  await destroyWhatsApp('error')
   retryTimer = setTimeout(() => {
     retryTimer = null
-    initWhatsApp()
+    initWhatsApp('retry')
   }, delayMs)
 }
 
-const cleanupLocks = (dir: string): void => {
-  if (!fs.existsSync(dir)) return
-  try {
-    const files = fs.readdirSync(dir)
-    for (const file of files) {
-      const fullPath = path.join(dir, file)
-      if (fs.lstatSync(fullPath).isDirectory()) {
-        cleanupLocks(fullPath)
-      } else if (file === 'SingletonLock') {
-        try {
-          fs.unlinkSync(fullPath)
-        } catch {
-          // lock file already gone or in use; safe to ignore
-        }
-      }
-    }
-  } catch {
-    // best-effort cleanup; a missing or unreadable dir is not an error
+export const initWhatsApp = (trigger: 'manual' | 'retry' = 'manual'): void => {
+  if (initialized || destroying) {
+    waLog('initWhatsApp() skipped', `initialized=${initialized} destroying=${Boolean(destroying)} status=${status}`)
+    return
   }
-}
+  if (!roleDuties(config.app.role).runsWhatsApp) {
+    waLog('initWhatsApp() skipped', `APP_ROLE=${config.app.role} does not run WhatsApp`)
+    return
+  }
 
-export const initWhatsApp = (): void => {
-  if (initialized || destroying) return
   initialized = true
   if (retryTimer) {
     clearTimeout(retryTimer)
     retryTimer = null
   }
-  console.log('--- WhatsApp: Initialization Sequence Started ---')
-  reapStrayChromium()
-  try {
-    cleanupLocks(AUTH_PATH)
-  } catch {
-    // best-effort cleanup
-  }
+
+  attempt++
+  attemptStartedAt = Date.now()
+  status = 'initializing'
+  phase = 'pre_launch'
+  lastError = null
+  qrCodeData = null
+
+  const hasSession = fs.existsSync(SESSION_PATH)
+  const reaped = reapStrayChromium()
+  const locksRemoved = cleanupLocks(AUTH_PATH)
+  waLog('Pre-launch checks complete', `trigger=${trigger} hasSession=${hasSession} reapedStray=${reaped} locksRemoved=${locksRemoved} ${memSnapshot()}`)
+
+  const chromiumArgs = [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-accelerated-2d-canvas',
+    '--no-first-run',
+    '--no-zygote',
+    '--disable-gpu',
+    '--renderer-process-limit=1',
+    '--js-flags=--max-old-space-size=256'
+  ]
+  const execPath = config.whatsapp.executablePath
+  const execExists = execPath ? fs.existsSync(execPath) : false
+  const cacheExists = fs.existsSync(CACHE_PATH)
+
+  phase = 'spawning_browser'
+  waLog(
+    'Constructing WhatsApp Client',
+    `executablePath=${execPath ?? 'puppeteer-default'} exists=${execExists} cacheExists=${cacheExists} launchTimeoutMs=${LAUNCH_TIMEOUT_MS} protocolTimeoutMs=${PROTOCOL_TIMEOUT_MS} authTimeoutMs=${AUTH_TIMEOUT_MS}`
+  )
 
   const waClient = new Client({
     authStrategy: new LocalAuth({ dataPath: AUTH_PATH }),
     // Generous timeout for low-CPU / low-RAM servers so Client.inject doesn't abort prematurely
-    authTimeoutMs: 180000,
+    authTimeoutMs: AUTH_TIMEOUT_MS,
     // The current WhatsApp Web, cached next to the session (a volume in Docker). The remote copy this
     // used to load from no longer exists (404), and WhatsApp couldn't start with it.
-    webVersionCache: { type: 'local', path: path.join(AUTH_PATH, '.wwebjs_cache') },
+    webVersionCache: { type: 'local', path: CACHE_PATH },
     puppeteer: {
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--disable-gpu',
-        '--renderer-process-limit=1',
-        '--js-flags=--max-old-space-size=256'
-      ],
-      executablePath: config.whatsapp.executablePath,
+      args: chromiumArgs,
+      executablePath: execPath,
       headless: true,
-      protocolTimeout: 180000
+      timeout: LAUNCH_TIMEOUT_MS,
+      protocolTimeout: PROTOCOL_TIMEOUT_MS
     }
   } as ClientOptions)
   client = waClient
 
   waClient.on('qr', (qr: string) => {
     if (client !== waClient) return
-    if (status !== 'qr') console.log('--- WhatsApp: QR code ready; scan it on the Scanners page ---')
+    const firstQr = status !== 'qr'
+    phase = 'awaiting_qr_scan'
     status = 'qr'
     startFailures = 0
-    qrcode.toDataURL(qr, (_err: Error | null | undefined, url: string) => {
-      if (client === waClient) qrCodeData = url
+    lastError = null
+    if (firstQr) waLog('QR payload received', `len=${qr.length} ${memSnapshot()}`)
+    qrcode.toDataURL(qr, (err: Error | null | undefined, url: string) => {
+      if (client !== waClient) return
+      if (err) {
+        waErr('qrcode.toDataURL failed', err)
+        return
+      }
+      qrCodeData = url
+      if (firstQr) waLog('QR DataURL generated; ready for UI scan', `dataUrlBytes=${url.length}`)
     })
   })
 
   waClient.on('ready', () => {
     if (client !== waClient) return
+    phase = 'ready'
     status = 'ready'
     startFailures = 0
-    console.log('--- WhatsApp: Client is READY ---')
+    lastError = null
+    qrCodeData = null
+    const pid = waClient.pupBrowser?.process()?.pid ?? 'unknown'
+    waLog('Client is READY', `pupPid=${pid} ${memSnapshot()}`)
   })
 
   waClient.on('authenticated', () => {
     if (client !== waClient) return
+    phase = 'authenticated_syncing'
     if (status !== 'ready') status = 'authenticated'
-    console.log('--- WhatsApp: Authenticated! Waiting for Ready... ---')
+    qrCodeData = null
+    waLog('Authenticated! Waiting for ready event', `pupPid=${waClient.pupBrowser?.process()?.pid ?? 'unknown'}`)
 
     if (nudgeTimer) clearTimeout(nudgeTimer)
     nudgeTimer = setTimeout(async () => {
       nudgeTimer = null
       if (client === waClient && status === 'authenticated') {
-        console.log('--- WhatsApp: Nudging the browser state... ---')
+        waLog('Nudging browser state after 15s (calling getState)')
         try {
           const isReady = await waClient.getState()
+          waLog('Nudge getState() returned', `state=${String(isReady)}`)
           if (client === waClient && isReady === 'CONNECTED') {
+            phase = 'ready'
             status = 'ready'
-            console.log('--- WhatsApp: Nudge Successful! Force-Ready ---')
+            waLog('Nudge successful; promoted state to READY')
           }
-        } catch {
-          // nudge is best-effort; the 'ready' event may still arrive
+        } catch (err) {
+          waErr('Nudge getState() failed (waiting on ready event)', err)
         }
       }
     }, 15000)
   })
+
+  waClient.on('auth_failure', (msg: string) => {
+    if (client !== waClient) return
+    phase = 'auth_failure'
+    status = 'error'
+    lastError = msg || 'WhatsApp authentication failed'
+    waErr('WhatsApp auth_failure event; clearing saved session', msg)
+    clearSavedLogin()
+    void destroyWhatsApp('error')
+  })
+
   waClient.on('loading_screen', (percent: number, message: string) => {
     if (client !== waClient) return
-    console.log(`--- WhatsApp Loading: ${percent}% - ${message} ---`)
+    phase = 'loading_whatsapp_web'
+    waLog(`Loading screen: ${percent}% - ${message}`, `pupPid=${waClient.pupBrowser?.process()?.pid ?? 'unknown'}`)
   })
+
   waClient.on('change_state', (state: string) => {
     if (client !== waClient) return
-    console.log('--- WhatsApp State Change:', state)
-  })
-  waClient.on('disconnected', () => {
-    if (client !== waClient) return
-    console.log('--- WhatsApp: Disconnected; tearing down browser before restart ---')
-    status = 'initializing'
-    qrCodeData = null
-    void scheduleRestart(5000)
+    waLog('WhatsApp state change', `state=${state}`)
   })
 
-  waClient.initialize().catch(async (err: unknown) => {
+  waClient.on('disconnected', (reason: string) => {
     if (client !== waClient) return
-    console.error('--- WhatsApp Init Error ---', err)
-    status = 'error'
-    startFailures++
-    // A saved login that can't be used any more (e.g. logged out from the phone) stalls every start.
-    // One failure may just be a slow start; after two in a row, drop it so the next start shows a QR code.
-    const retryInMs = Math.min(startFailures, 6) * 10000
-    console.log(`--- WhatsApp: Retrying start in ${retryInMs / 1000}s ---`)
-    await scheduleRestart(retryInMs, true)
+    phase = 'disconnected'
+    waLog('Disconnected event received; tearing down browser', `reason=${String(reason)}`)
+    if (String(reason).toUpperCase() === 'LOGOUT') {
+      clearSavedLogin()
+    }
+    void destroyWhatsApp('disconnected')
   })
+
+  waLog('Calling waClient.initialize()...')
+  waClient.initialize()
+    .then(() => {
+      if (client !== waClient) return
+      waLog('waClient.initialize() resolved (browser launched & page injected)', `pupPid=${waClient.pupBrowser?.process()?.pid ?? 'unknown'}`)
+    })
+    .catch(async (err: unknown) => {
+      if (client !== waClient) return
+      const errMsg = err instanceof Error ? err.message : String(err)
+      const isLaunchTimeout = (err instanceof Error && err.name === 'TimeoutError') || errMsg.includes('WS endpoint URL')
+      const failedPhase = phase
+
+      startFailures++
+      status = 'error'
+      phase = 'failed'
+      lastError = errMsg
+      waErr(`waClient.initialize() failed during phase=${failedPhase} (attempt ${startFailures}/${MAX_START_FAILURES}, launchTimeout=${isLaunchTimeout})`, err)
+
+      if (startFailures < MAX_START_FAILURES) {
+        const retryInMs = startFailures * 15_000
+        waLog(`Retrying in ${retryInMs / 1000}s`, `preservingSession=true ${memSnapshot()}`)
+        await scheduleRestart(retryInMs)
+      } else {
+        waLog(`Reached MAX_START_FAILURES (${MAX_START_FAILURES}); halting auto-retries`, `preservingSession=true ${memSnapshot()}`)
+        await destroyWhatsApp('error')
+      }
+    })
 }
 
-/** Deletes the stored WhatsApp login (LocalAuth's session folder); the next start asks for a new QR scan. */
-const clearSavedLogin = (): void => {
-  console.log('--- WhatsApp: Clearing the saved login; a new QR code will be needed ---')
-  try {
-    fs.rmSync(path.join(AUTH_PATH, 'session'), { recursive: true, force: true })
-  } catch (err) {
-    console.error('--- WhatsApp: Could not clear the saved login ---', err)
+export const connectWhatsApp = (): WhatsAppClientStatus => {
+  if (status === 'ready' || status === 'authenticated') {
+    waLog('connectWhatsApp() ignored; already active', `status=${status}`)
+    return getWhatsAppStatus()
   }
+  if (initialized && !destroying) {
+    waLog('connectWhatsApp() joined in-progress initialization', `status=${status}`)
+    return getWhatsAppStatus()
+  }
+
+  startFailures = 0
+  lastError = null
+  if (retryTimer) {
+    clearTimeout(retryTimer)
+    retryTimer = null
+  }
+
+  if (destroying) {
+    waLog('connectWhatsApp() waiting for active teardown before starting')
+    status = 'initializing'
+    phase = 'waiting_teardown'
+    void destroying.then(() => initWhatsApp('manual'))
+  } else {
+    initWhatsApp('manual')
+  }
+
+  return getWhatsAppStatus()
 }
 
-export const getWhatsAppStatus = () => ({ status, qrCodeData })
+export const disconnectWhatsApp = async (): Promise<WhatsAppClientStatus> => {
+  waLog('disconnectWhatsApp() requested manually')
+  startFailures = 0
+  lastError = null
+  await destroyWhatsApp('disconnected')
+  return getWhatsAppStatus()
+}
+
+export const getWhatsAppStatus = (): WhatsAppClientStatus => ({ status, qrCodeData, phase, lastError })
 
 export const getGroups = async () => {
   if (status !== 'ready') {

@@ -20,7 +20,9 @@ const waProgress = ref<TaskProgress | null>(null)
 const setWAProgress = (p: TaskProgress) => {
   waProgress.value = p
 }
-const waStatus = ref<WAStatus>({ status: 'not connected', qrCodeData: null })
+const waStatus = ref<WAStatus>({ status: 'disconnected', qrCodeData: null, phase: 'idle', lastError: null })
+const connectingWA = ref(false)
+const disconnectingWA = ref(false)
 const waGroups = ref<WAGroup[]>([])
 const selectedGroups = ref<string[]>([])
 const showQR = ref(false)
@@ -86,6 +88,39 @@ const fetchWAStatus = async () => {
   }
 }
 
+const handleConnectWA = async () => {
+  if (waStatus.value.status === 'qr' && waStatus.value.qrCodeData) {
+    showQR.value = true
+    return
+  }
+  connectingWA.value = true
+  try {
+    waStatus.value = await apiFetch<WAStatus>('/whatsapp/connect', { method: 'POST' })
+    showQR.value = true
+  } catch (err) {
+    console.error('Error starting WhatsApp:', err)
+    toast.add({ title: 'Could not start WhatsApp', description: (err as Error).message || 'Check app logs.', color: 'error' })
+  } finally {
+    connectingWA.value = false
+  }
+}
+
+const handleDisconnectWA = async () => {
+  disconnectingWA.value = true
+  try {
+    waStatus.value = await apiFetch<WAStatus>('/whatsapp/disconnect', { method: 'POST' })
+    waGroups.value = []
+    selectedGroups.value = []
+    showQR.value = false
+    toast.add({ title: 'WhatsApp Disconnected', description: 'Browser stopped to free server memory.', color: 'neutral' })
+  } catch (err) {
+    console.error('Error disconnecting WhatsApp:', err)
+    toast.add({ title: 'Failed to disconnect WhatsApp', description: (err as Error).message || 'Check app logs.', color: 'error' })
+  } finally {
+    disconnectingWA.value = false
+  }
+}
+
 const fetchWAGroups = async () => {
   try {
     waGroups.value = await apiFetch<WAGroup[]>('/whatsapp/groups')
@@ -129,9 +164,9 @@ const statusText = computed(() => ({
   ready: 'Connected',
   authenticated: 'Connecting…',
   qr: 'Waiting for you to scan the QR code',
-  initializing: 'Starting…',
-  error: 'Couldn\'t start; retrying shortly…',
-  disconnected: 'Disconnected'
+  initializing: 'Starting browser… (may take 20–60s)',
+  error: 'Connection failed — click Connect WhatsApp to retry',
+  disconnected: 'Not connected'
 } as Record<string, string>)[waStatus.value.status] ?? 'Not connected')
 
 const isWAScanDisabled = computed(() => {
@@ -299,12 +334,24 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <ActionButton
-              v-if="waStatus.status !== 'ready' && waStatus.status !== 'authenticated'"
-              :label="waStatus.status === 'qr' ? 'View QR Code' : 'Connect WhatsApp'"
-              icon="i-lucide-qr-code"
-              @click="showQR = true"
-            />
+            <div class="flex items-center gap-2">
+              <ActionButton
+                v-if="waStatus.status !== 'ready' && waStatus.status !== 'authenticated'"
+                :label="waStatus.status === 'qr' ? 'View QR Code' : waStatus.status === 'initializing' ? 'Starting…' : 'Connect WhatsApp'"
+                icon="i-lucide-qr-code"
+                :loading="connectingWA"
+                @click="handleConnectWA"
+              />
+              <UButton
+                v-if="waStatus.status !== 'disconnected' && waStatus.status !== 'error'"
+                label="Disconnect"
+                icon="i-lucide-power-off"
+                color="neutral"
+                variant="outline"
+                :loading="disconnectingWA"
+                @click="handleDisconnectWA"
+              />
+            </div>
           </div>
         </UCard>
 
@@ -482,12 +529,49 @@ onUnmounted(() => {
       <UModal v-model:open="showQR" title="Scan QR Code">
         <template #body>
           <div class="text-center space-y-4">
-            <div v-if="waStatus.qrCodeData" class="bg-white p-4 rounded-xl inline-block">
-              <img :src="waStatus.qrCodeData" alt="WhatsApp QR" class="w-[250px] h-[250px]">
-            </div>
-            <p class="text-sm text-muted leading-relaxed">
-              Open WhatsApp on your phone, go to Linked Devices, and scan this code to connect.
-            </p>
+            <template v-if="waStatus.qrCodeData">
+              <div class="bg-white p-4 rounded-xl inline-block">
+                <img :src="waStatus.qrCodeData" alt="WhatsApp QR" class="w-[250px] h-[250px]">
+              </div>
+              <p class="text-sm text-muted leading-relaxed">
+                Open WhatsApp on your phone, go to Linked Devices, and scan this code to connect.
+              </p>
+            </template>
+            <template v-else-if="waStatus.status === 'ready' || waStatus.status === 'authenticated'">
+              <UAlert
+                icon="i-lucide-check-circle"
+                color="success"
+                variant="subtle"
+                title="WhatsApp Connected"
+                description="Your session is active. You can close this dialog and select groups to scan."
+              />
+            </template>
+            <template v-else-if="waStatus.status === 'error'">
+              <UAlert
+                icon="i-lucide-alert-circle"
+                color="error"
+                variant="subtle"
+                title="WhatsApp Failed to Start"
+                :description="waStatus.lastError || 'Check server logs for [WA] details and click Retry.'"
+              />
+              <UButton
+                label="Retry Connection"
+                icon="i-lucide-refresh-cw"
+                :loading="connectingWA"
+                @click="handleConnectWA"
+              />
+            </template>
+            <template v-else>
+              <div class="py-8 flex flex-col items-center gap-3">
+                <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-primary" />
+                <p class="text-sm font-medium">
+                  Starting WhatsApp browser…
+                </p>
+                <p class="text-xs text-muted">
+                  Phase: {{ waStatus.phase || 'initializing' }} · First launch can take 20–60 seconds on a low-memory server.
+                </p>
+              </div>
+            </template>
           </div>
         </template>
         <template #footer>
