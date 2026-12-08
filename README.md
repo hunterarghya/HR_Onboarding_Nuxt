@@ -37,7 +37,7 @@ All application-specific code (server APIs, AI pipeline, background tasks, datab
 
 The HR Recruitment Dashboard is a self-hosted, AI-augmented hiring platform that replaces manual HR workflows. It collects resumes from **Gmail**, **WhatsApp groups** and **Google Forms**, reads and scores them against your job descriptions using local vector embeddings (via **Qdrant**), and automates the rest of the candidate lifecycle — shortlisting, interview scheduling with two-way **Google Calendar** sync, and email communication through the HR's own Gmail.
 
-Slow work (scans, bulk emails, calendar syncs, preparing jobs for matching) runs as **background tasks** on BullMQ, so the app always stays responsive and you can follow every task's progress on the **Tasks** page. The AI model is pluggable: the server ships with a default (Groq, Gemini or Ollama), and each HR can plug in **their own Groq or Gemini API key** from **Settings**.
+Slow work (scans, bulk emails, calendar syncs, preparing jobs for matching) runs as **background tasks** on BullMQ, so the app always stays responsive and you can follow every task's progress on the **Tasks** page. The AI model is pluggable: the server ships with a default (Groq, Gemini or Ollama), and each HR can plug in **their own Groq or Gemini API key**, pick a model, **test** the active connection live, and get alerted on quota or key failures from **Settings**.
 
 ---
 
@@ -122,6 +122,18 @@ Every template can also use `{{company_name}}` (set once per HR) and the candida
 
 - Emails are sent through the **Gmail API** from the HR's own account — no SMTP server needed.
 - Sending runs as a background task, one batch at a time. Each candidate is flagged (`invite_sent`, `offer_sent`) right after their email goes out, so nobody is mailed twice, even if a batch is retried.
+
+---
+
+### Configuring Your Own AI Key & Model (`Settings → AI model`)
+
+Instead of sharing the server's default provider, each HR can plug in **their own Groq or Gemini API key** under **Settings**:
+
+- **Add or replace a key** — Paste a Groq or Gemini API key and click **Save and use this key**. The backend verifies the key and selected model directly with the provider (`ping`) before saving, encrypts the key with **AES-256-GCM** (`TOKEN_ENCRYPTION_KEY`), activates it for your account, and never sends the key back to the browser (only its last four characters, e.g. `…0001`).
+- **Load & choose a model** — Click **Load models** to fetch text-capable models live from the provider (filtering out speech, audio, image, guard and embedding models), or enter a model name directly (defaults: `openai/gpt-oss-20b` for Groq, `gemini-2.5-flash` for Gemini). You can also switch models without re-typing your saved key.
+- **Switch active provider** — Toggle between your saved **Groq** key, your saved **Gemini** key, or the **Server default** at any time with **Use this**, or delete a stored key (which automatically falls back to the server default if it was active).
+- **Test the model** — Click **Test** in the AI model card to send a live JSON prompt (`{"ok": true}`) to whichever provider and model are currently in use. The UI displays round-trip latency on success (e.g. *"Gemini answered in 0.4 s"*) or the provider's actionable error message on failure.
+- **Quota & expired-key surfacing** — If an API key runs out of quota (`429` / `RESOURCE_EXHAUSTED`) or is refused (`401`/`403`/`API_KEY_INVALID`) mid-scan or during a Google Calendar sync, the AI agent stops immediately rather than silently skipping items, keeps scan watermarks untouched, and surfaces a clear message (*"The <Provider> key has reached its rate or usage limit. Swap in another key in Settings → AI model, or try again later."*) in both the toast notification and the **Tasks** page. Once you paste a new key in **Settings**, re-running the scan picks up right where it stopped.
 
 ---
 
@@ -345,6 +357,41 @@ HR triggers an email action:
                │
                ▼
   Result on the Tasks page: "12 emails sent · 1 skipped (already sent)"
+```
+
+---
+
+### AI Provider Plugins, Connection Test & Quota Handling
+
+```
+Settings → AI model (app/pages/settings.vue → server/features/ai-settings/)
+  ├── Add / update key (PUT /api/settings/ai/keys/:provider)
+  │     → ping(10s) validates key & model with Groq / Gemini first
+  │     → refuses bad key (401/403/API_KEY_INVALID), exhausted key (429/RESOURCE_EXHAUSTED) or invalid model (404)
+  │     → encrypts key (AES-256-GCM) into llm_keys; stores only last-4 hint; activates provider on users.llm_provider
+  ├── Load models (POST /api/settings/ai/models/:provider)
+  │     → queries provider with typed or saved key; returns text-generation models only
+  ├── Switch / remove (PUT /api/settings/ai/active · DELETE /api/settings/ai/keys/:provider)
+  │     → toggles users.llm_provider between 'groq', 'gemini', or null (server default LLM_PROVIDER)
+  └── Test connection (POST /api/settings/ai/test)
+        → runs llmFor(userId).generateJson('Reply with this JSON and nothing else: {"ok": true}')
+        → returns { ok, provider, model, ms, reply | error } for the inline status banner
+
+Quota & Key-Refusal Surfacing in Background Workers:
+  Gmail scan / Calendar sync calls aiSettingsService.llmFor(userId)
+        │
+        ▼ (key hits 429 quota or 401/403/API_KEY_INVALID)
+  providers/http.ts classifies errorKind → LlmError { kind: 'quota' | 'auth', needsNewKey: true, advice }
+        │
+        ▼
+  classifyEmail / extractInterviewEvent re-throws needsNewKey errors instead of skipping items
+        │
+        ├── kind === 'auth'  → BullMQ UnrecoverableError (fails immediately, no retries)
+        └── kind === 'quota' → fails task with actionable advice (watermark does NOT advance)
+        │
+        ▼
+  useTask polls GET /api/tasks/:id → surfaces LlmError.advice in UI error toast & /tasks page
+  → HR pastes a fresh key in Settings → AI model and re-runs without losing any emails or events
 ```
 
 ---

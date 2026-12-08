@@ -56,3 +56,6 @@ guide_docs/
 
 # Local task-queue guide (BullMQ playbook)
 queue_guide/
+
+# Local SSRF protection podcast guide
+ssrf_protection/

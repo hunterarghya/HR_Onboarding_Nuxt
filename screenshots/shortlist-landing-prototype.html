@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortlist — Hiring, without the inbox archaeology</title>
+<style>
+:root{--ink:#17251f;--muted:#65736b;--paper:#f6f7f1;--white:#fff;--green:#c8f169;--deep:#173c2c;--line:#dfe5dc;--lime:#e8f6cf;--orange:#f4a66b;--shadow:0 22px 60px #14291c16}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:-.04em;font-size:21px}.mark{width:32px;height:32px;border-radius:10px;background:var(--green);display:grid;place-items:center;color:var(--deep);font-weight:900}.navlinks{display:flex;gap:28px;color:#526057;font-size:14px}.navlinks a:hover{color:#111}.nav-cta,.btn{border:0;border-radius:999px;padding:12px 19px;background:var(--deep);color:white;font-weight:700;font-size:14px}.btn.light{background:var(--green);color:var(--deep)}.btn.outline{background:transparent;color:var(--deep);border:1px solid #b9c7bb}.hero{padding:75px 0 88px;display:grid;grid-template-columns:1fr 1.02fr;gap:54px;align-items:center}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.16em;font-weight:800;color:#648044}.hero h1{font-size:clamp(46px,6vw,76px);line-height:.99;letter-spacing:-.065em;margin:20px 0}.hero h1 em{font-style:normal;color:#719a36}.hero p{font-size:18px;color:#647169;max-width:500px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 22px}.micro{font-size:12px;color:#849087}.hero-visual{position:relative;min-height:450px;display:grid;place-items:center}.orb{position:absolute;width:390px;height:390px;border-radius:50%;background:#e4efcf;right:7%;top:4%}.dashboard{position:relative;width:min(100%,510px);background:white;border:1px solid #e0e6de;border-radius:18px;box-shadow:var(--shadow);padding:17px;transform:rotate(1deg)}.dash-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edf0eb;padding-bottom:13px;font-size:12px;font-weight:800}.dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:#dce4d9}.dash-title{font-size:21px;font-weight:800;letter-spacing:-.04em;margin:17px 0 4px}.dash-sub{font-size:11px;color:#879188}.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.metric{background:#f5f7f2;border-radius:10px;padding:11px}.metric strong{font-size:20px;display:block}.metric span{font-size:10px;color:#758178}.candidate{display:grid;grid-template-columns:1fr 55px 75px;gap:10px;align-items:center;border-top:1px solid #edf0eb;padding:11px 3px;font-size:11px}.avatar{width:26px;height:26px;border-radius:50%;background:#d8e8c4;display:inline-grid;place-items:center;font-size:10px;margin-right:8px}.person{display:flex;align-items:center;font-weight:700}.score{font-weight:800;color:#527c2d}.pill{border-radius:20px;background:#edf6df;color:#52752e;padding:4px 7px;text-align:center;font-size:9px;font-weight:800}.float-note{position:absolute;background:#fff;border:1px solid #e4e9e1;border-radius:13px;padding:12px 15px;box-shadow:var(--shadow);font-size:12px}.float-note strong{display:block;font-size:14px}.note-one{left:-2%;bottom:9%}.note-two{right:-2%;top:13%}.section{padding:94px 0}.section.white{background:#fff}.section-head{max-width:650px;margin-bottom:42px}.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:#76914f;font-weight:800}.section h2{font-size:clamp(34px,4vw,52px);letter-spacing:-.055em;line-height:1.04;margin:13px 0}.lead{color:var(--muted);font-size:17px}.story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.story-card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;min-height:260px;display:flex;flex-direction:column;transition:.2s}.story-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}.story-icon{width:42px;height:42px;border-radius:13px;background:var(--lime);display:grid;place-items:center;font-size:20px}.story-card h3{font-size:20px;letter-spacing:-.04em;margin:20px 0 8px}.story-card p{color:var(--muted);font-size:14px;margin:0}.story-card .tag{margin-top:auto;padding-top:20px;color:#6f8b48;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em}.interactive{background:#183d2d;color:white;border-radius:24px;padding:36px;display:grid;grid-template-columns:.8fr 1.2fr;gap:32px;align-items:center}.interactive h2{font-size:38px}.interactive p{color:#c1d1c6}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.tab{border:1px solid #547361;color:#d6e5d9;background:transparent;border-radius:99px;padding:9px 14px;font-size:12px}.tab.active{background:var(--green);border-color:var(--green);color:var(--deep);font-weight:800}.demo-panel{background:#f9fbf6;color:var(--ink);border-radius:16px;padding:23px;min-height:290px}.demo-panel h3{margin:0 0 6px;font-size:21px;letter-spacing:-.04em}.demo-panel p{color:#6b786e;font-size:14px}.demo-flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:22px 0}.node{background:white;border:1px solid #dce5d9;border-radius:10px;padding:10px 12px;font-size:11px;font-weight:800}.arrow{color:#8aa16c}.progress{height:7px;background:#e8eee4;border-radius:8px;overflow:hidden;margin:16px 0}.progress span{display:block;height:100%;width:0;background:#8ab64d;transition:width .5s}.demo-result{background:#edf6df;border-radius:12px;padding:13px;font-size:12px;color:#4b6f2a;display:none}.demo-result.show{display:block}.manual{display:grid;grid-template-columns:260px 1fr;gap:25px}.manual-nav{display:flex;flex-direction:column;gap:7px}.manual-nav button{text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:12px 14px;color:#617067}.manual-nav button.active{background:#edf5e2;border-color:#dce9ce;color:#2d4d2d;font-weight:800}.manual-content{border:1px solid var(--line);background:white;border-radius:18px;padding:30px;min-height:370px}.step-count{font-size:11px;color:#78934e;text-transform:uppercase;font-weight:800;letter-spacing:.12em}.manual-content h3{font-size:28px;letter-spacing:-.04em;margin:9px 0}.manual-content p{color:var(--muted)}.manual-content ul{padding-left:20px;color:#536157}.manual-content li{margin:9px 0}.manual-actions{display:flex;justify-content:space-between;margin-top:25px}.manual-actions button{border:0;border-radius:99px;padding:10px 16px;background:var(--deep);color:white;font-weight:700}.manual-actions button:disabled{opacity:.3;cursor:not-allowed}.visual-placeholder{margin-top:22px;border:1px dashed #b9c9b2;border-radius:14px;background:linear-gradient(135deg,#f7faf3,#edf4e6);padding:18px;min-height:130px;display:grid;place-items:center;text-align:center;color:#75856e;font-size:12px}.visual-placeholder b{display:block;color:#526d3e;font-size:14px;margin-bottom:4px}.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.timeline article{border-top:2px solid #cbd9bf;padding:16px 12px}.timeline b{font-size:12px;color:#78934e}.timeline h3{font-size:18px;margin:9px 0}.timeline p{font-size:13px;color:var(--muted)}.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.trust div{padding:20px;border:1px solid var(--line);border-radius:14px;background:white}.trust strong{display:block;margin-bottom:6px}.trust span{font-size:13px;color:var(--muted)}.cta{padding:78px 0;background:var(--green);text-align:center}.cta h2{font-size:clamp(36px,5vw,58px);letter-spacing:-.06em;line-height:1;margin:0 auto 18px;max-width:750px}.cta p{color:#4e6442}.footer{padding:30px 0;color:#7c887e;font-size:12px;display:flex;justify-content:space-between}.modal{display:none;position:fixed;inset:0;background:#102319a8;z-index:10;place-items:center;padding:20px}.modal.open{display:grid}.modal-box{background:white;border-radius:18px;padding:28px;max-width:450px;width:100%;position:relative}.close{position:absolute;right:15px;top:12px;border:0;background:none;font-size:24px}.modal-box h3{font-size:24px;margin:0 0 10px}.modal-box p{color:var(--muted);font-size:14px}.modal-box input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;margin:8px 0 14px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;background:#173c2c;color:white;padding:12px 18px;border-radius:99px;font-size:13px;transition:.25s;z-index:20}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:45px}.hero-visual{min-height:390px}.story-grid{grid-template-columns:1fr}.interactive{grid-template-columns:1fr}.manual{grid-template-columns:1fr}.manual-nav{display:grid;grid-template-columns:repeat(2,1fr)}.timeline{grid-template-columns:repeat(2,1fr)}.trust{grid-template-columns:1fr}.navlinks{display:none}}
+@media(max-width:520px){.wrap{width:min(100% - 28px,1160px)}.hero h1{font-size:49px}.hero-visual{min-height:330px}.orb{width:290px;height:290px}.float-note{display:none}.section{padding:65px 0}.interactive{padding:23px}.manual-content{padding:22px}.timeline{grid-template-columns:1fr}.footer{display:block}.candidate{grid-template-columns:1fr 40px 65px}}
+</style>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="#"><span class="mark">S</span> shortlist<span style="color:#77934e">.</span></a>
+  <nav class="navlinks"><a href="#problem">The problem</a><a href="#how">How it works</a><a href="#manual">User guide</a><a href="#workflow">The workflow</a></nav>
+  <button class="nav-cta" onclick="document.querySelector('#manual').scrollIntoView()">Explore the guide ↗</button>
+</header>
+
+<main>
+<section class="wrap hero">
+ <div>
+  <div class="eyebrow">Recruitment, brought into one place</div>
+  <h1>Good candidates shouldn't get lost in the <em>inbox.</em></h1>
+  <p>Applications arrive everywhere. Shortlist brings them together, reads every resume, matches people to roles, and helps your team move from application to interview — without the forwarding chain.</p>
+  <div class="actions"><button class="btn" onclick="document.querySelector('#how').scrollIntoView()">See how it works ↘</button><button class="btn outline" onclick="document.querySelector('#manual').scrollIntoView()">Take the product tour</button></div>
+  <div class="micro">A self-hosted hiring workspace · Gmail · WhatsApp · Google Forms</div>
+ </div>
+ <div class="hero-visual">
+  <div class="orb"></div>
+  <div class="dashboard">
+   <div class="dash-top"><span>◈ &nbsp; SHORTLIST / CANDIDATES</span><span class="dots"><i></i><i></i><i></i></span></div>
+   <div class="dash-title">Your hiring, in focus.</div><div class="dash-sub">A single view of applicants from every channel</div>
+   <div class="metric-row"><div class="metric"><strong>128</strong><span>Applications</span></div><div class="metric"><strong>24</strong><span>Shortlisted</span></div><div class="metric"><strong>3</strong><span>Sources</span></div></div>
+   <div class="candidate"><div class="person"><span class="avatar">AS</span> Aditi Sharma</div><span class="score">94%</span><span class="pill">Shortlisted</span></div>
+   <div class="candidate"><div class="person"><span class="avatar" style="background:#f8e2ce">RK</span> Rohan Kapoor</div><span class="score">88%</span><span class="pill">Shortlisted</span></div>
+   <div class="candidate"><div class="person"><span class="avatar" style="background:#dce6f6">MN</span> Meera Nair</div><span class="score">76%</span><span class="pill" style="background:#f5f0dc;color:#8c7133">Applied</span></div>
+   <div class="candidate"><div class="person"><span class="avatar" style="background:#f0dff2">VS</span> Vikram Sen</div><span class="score">69%</span><span class="pill" style="background:#eef0ed;color:#6d786f">Review</span></div>
+   <div style="padding:12px 3px 0;color:#849087;font-size:10px">Illustrative product preview · sample data</div>
+  </div>
+  <div class="float-note note-one">✦ <strong>One candidate pipeline</strong><span style="color:#718075">No more scattered resumes</span></div>
+  <div class="float-note note-two">✓ <strong>New resumes matched</strong><span style="color:#718075">Background task complete</span></div>
+ </div>
+</section>
+
+<section class="section white" id="problem">
+ <div class="wrap">
+  <div class="section-head"><div class="kicker">The hiring day, as it happens</div><h2>Three doors. One very crowded inbox.</h2><p class="lead">A role goes live. Resumes start arriving — but not in one neat queue. The work of collecting them becomes a second job for HR.</p></div>
+  <div class="story-grid">
+   <article class="story-card"><div class="story-icon">✉</div><h3>The inbox keeps growing.</h3><p>Dozens — sometimes hundreds — of emails. HR has to open threads, identify actual applications, download attachments and figure out which role each person fits.</p><div class="tag">Problem 01 · Email overload</div></article>
+   <article class="story-card"><div class="story-icon">▤</div><h3>The form is another island.</h3><p>Applicants who use the official form land in a separate response sheet. Someone still has to collect their resumes and bring them into the same review process.</p><div class="tag">Problem 02 · Fragmented intake</div></article>
+   <article class="story-card"><div class="story-icon">↗</div><h3>Referrals take the scenic route.</h3><p>An employee receives a resume on WhatsApp. They forward it to another colleague, who forwards it to HR. Context gets buried; good people get delayed.</p><div class="tag">Problem 03 · The forwarding chain</div></article>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="how">
+ <div class="wrap">
+  <div class="interactive">
+   <div><div class="kicker" style="color:#c5e98c">Try the story</div><h2>Every route leads to the same shortlist.</h2><p>Choose how a candidate reaches your company. See what Shortlist does next.</p>
+    <div class="tabs" role="tablist"><button class="tab active" data-source="email">Email</button><button class="tab" data-source="form">Google Form</button><button class="tab" data-source="whatsapp">WhatsApp referral</button></div>
+    <div style="font-size:12px;color:#b6c9bc">A small interactive walkthrough — sample scenario, not a live connection.</div>
+   </div>
+   <div class="demo-panel">
+    <h3 id="demo-title">A resume arrives in Gmail.</h3><p id="demo-copy">The inbox is busy. HR doesn't have to inspect every message one by one.</p>
+    <div class="demo-flow" id="demo-flow"><span class="node">Gmail inbox</span><span class="arrow">→</span><span class="node">Email classifier</span><span class="arrow">→</span><span class="node">Resume pipeline</span></div>
+    <div class="progress"><span id="progress-bar"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span id="demo-status" style="font-size:11px;color:#758178">Ready to process</span><button class="btn" id="run-demo" style="font-size:12px;padding:10px 15px">Run this scenario ↗</button></div>
+    <div class="demo-result" id="demo-result">✓ Candidate extracted, matched against relevant roles, and added to the shared candidate list. HR can review the score and decide what happens next.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="section white" id="manual">
+ <div class="wrap">
+  <div class="section-head"><div class="kicker">A guided product manual</div><h2>From “we're hiring” to “you're hired”.</h2><p class="lead">A practical tour of the workflow. Select a step, or move through it like a checklist.</p></div>
+  <div class="manual">
+   <div class="manual-nav" id="manual-nav">
+    <button class="active">01 · Create a role</button><button>02 · Collect applications</button><button>03 · Review candidates</button><button>04 · Schedule interviews</button><button>05 · Assign candidates</button><button>06 · Make a decision</button><button>07 · Send communication</button>
+   </div>
+   <div class="manual-content">
+    <div class="step-count" id="step-count">STEP 01 / 07</div><h3 id="manual-title">Start with the role.</h3><p id="manual-copy">Tell Shortlist what a good match looks like. This becomes the reference point for every resume that comes in.</p>
+    <ul id="manual-list"><li>Add role title, salary band, skills, qualification, experience and location.</li><li>Choose how candidates should be shortlisted: manual review or automatic threshold-based shortlisting.</li><li>Set optional criteria weights to tune the match around what matters most.</li></ul>
+    <div class="visual-placeholder" id="manual-visual"><div><b>Screenshot placeholder · Jobs page</b>Replace this panel with a screenshot of your job creation form.</div></div>
+    <div class="manual-actions"><button id="prev-step" disabled>← Previous</button><button id="next-step">Next step →</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="section" id="workflow">
+ <div class="wrap">
+  <div class="section-head"><div class="kicker">One connected workflow</div><h2>Less chasing. More moving forward.</h2><p class="lead">Once the candidate is in the system, the rest of the hiring journey stays connected.</p></div>
+  <div class="timeline">
+   <article><b>01 / COLLECT</b><h3>Bring every source in.</h3><p>Scan Gmail PDFs, selected WhatsApp groups and Google Form responses. Each scan remembers where it stopped.</p></article>
+   <article><b>02 / UNDERSTAND</b><h3>Read and match.</h3><p>Extract candidate details, compare resume meaning against job descriptions, and calculate a match score.</p></article>
+   <article><b>03 / DECIDE</b><h3>Keep the human in control.</h3><p>Review the candidate pool, filter by role/source/score, and move people through applied, shortlisted, hold, rejected or selected.</p></article>
+   <article><b>04 / COORDINATE</b><h3>Make the next step happen.</h3><p>Create interview events, sync Google Calendar, assign candidates and send personalized invitations or offer letters.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="section white">
+ <div class="wrap">
+  <div class="section-head"><div class="kicker">Designed for the real workflow</div><h2>Automation for the repetitive work. Decisions stay with HR.</h2></div>
+  <div class="trust">
+   <div><strong>Background tasks, visible progress</strong><span>Long-running scans, matching and email batches run in the background. Follow their progress and errors on the Tasks page.</span></div>
+   <div><strong>Your hiring sources, connected</strong><span>Gmail, WhatsApp groups and Google Forms feed into one candidate pipeline instead of separate manual queues.</span></div>
+   <div><strong>Flexible AI setup</strong><span>Use the server's configured model or connect your own Groq or Gemini key. Local Ollama is also supported by the deployment.</span></div>
+   <div><strong>Google Calendar sync</strong><span>Create interview events in the app or import relevant events from Google Calendar.</span></div>
+   <div><strong>Reusable email templates</strong><span>Personalize interview invitations and offer letters with candidate, role and event details.</span></div>
+   <div><strong>Self-hosted deployment</strong><span>Docker Compose brings up the app and its supporting services. Your team controls its deployment environment.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="cta">
+ <div class="wrap"><div class="eyebrow" style="color:#4c6938">Give HR their time back</div><h2>Let people apply from anywhere. Let HR focus on the right people.</h2><p>One intake pipeline. One candidate view. A clearer path from application to offer.</p><div class="actions" style="justify-content:center"><button class="btn" onclick="document.querySelector('#manual').scrollIntoView()">Explore the product tour ↗</button><button class="btn outline" onclick="openModal()">Request a walkthrough</button></div></div>
+</section>
+</main>
+<footer class="wrap footer"><span>shortlist. · Recruitment workflow, simplified.</span><span>Prototype landing page · Replace illustrative UI with real product screenshots.</span></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="modal-box"><button class="close" onclick="closeModal()">×</button><h3>Let's walk through your hiring workflow.</h3><p>This prototype doesn't submit data. Replace this with your preferred contact or demo-booking flow.</p><label for="email">Work email</label><input id="email" type="email" placeholder="you@company.com"><button class="btn" onclick="closeModal();toast('Demo request interaction previewed — connect your real form here.')">Continue ↗</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const scenarios={
+ email:{title:'A resume arrives in Gmail.',copy:"The inbox is busy. HR doesn't have to inspect every message one by one.",nodes:['Gmail inbox','Email classifier','Resume pipeline'],status:'Email scan checks new PDF attachments and filters likely applications.'},
+ form:{title:'An applicant fills the job form.',copy:'The official application form is created when the role is posted. Responses become part of the same intake flow.',nodes:['Google Form','Form responses','Resume pipeline'],status:'Form scan collects responses and retrieves uploaded or linked PDF resumes.'},
+ whatsapp:{title:'A teammate shares a referral.',copy:'The resume lands in a hiring WhatsApp group. No more asking one employee to forward it to another, then to HR.',nodes:['WhatsApp group','Selected groups scan','Resume pipeline'],status:'Scan the groups you choose. New PDF resumes join the same screening process.'}
+};
+const tabs=[...document.querySelectorAll('.tab')];let source='email',running=false;
+function setScenario(key){source=key;tabs.forEach(t=>t.classList.toggle('active',t.dataset.source===key));const s=scenarios[key];document.querySelector('#demo-title').textContent=s.title;document.querySelector('#demo-copy').textContent=s.copy;document.querySelector('#demo-flow').innerHTML=s.nodes.map((n,i)=>(i?'<span class="arrow">→</span>':'')+`<span class="node">${n}</span>`).join('');document.querySelector('#demo-status').textContent=s.status;document.querySelector('#progress-bar').style.width='0';document.querySelector('#demo-result').classList.remove('show');document.querySelector('#run-demo').textContent='Run this scenario ↗';running=false}
+tabs.forEach(t=>t.addEventListener('click',()=>setScenario(t.dataset.source)));
+document.querySelector('#run-demo').addEventListener('click',()=>{if(running)return;running=true;const bar=document.querySelector('#progress-bar'),status=document.querySelector('#demo-status'),result=document.querySelector('#demo-result'),btn=document.querySelector('#run-demo');result.classList.remove('show');btn.textContent='Processing…';status.textContent='Collecting new resumes…';bar.style.width='32%';setTimeout(()=>{status.textContent='Extracting details and matching against job descriptions…';bar.style.width='72%'},550);setTimeout(()=>{status.textContent='Candidate added to the shared review queue';bar.style.width='100%';result.classList.add('show');btn.textContent='Run again ↗';running=false},1200)});
+const steps=[
+{title:'Start with the role.',copy:'Tell Shortlist what a good match looks like. This becomes the reference point for every resume that comes in.',list:['Add role title, salary band, skills, qualification, experience and location.','Choose manual review or automatic threshold-based shortlisting.','Set optional criteria weights to tune the match around what matters most.'],shot:'Jobs page · Create a job description'},
+{title:'Open the doors candidates already use.',copy:'Collect applications from the channels where people naturally send them. Each source can be scanned independently.',list:['Scan Emails reads new Gmail messages with PDF attachments; an AI classifier filters likely job applications.','Scan All Forms collects responses and downloads resumes from Drive uploads or public HTTPS links.','Link WhatsApp with the in-app QR code, choose groups, and scan PDF resumes shared there.'],shot:'Scanners page · Gmail / WhatsApp / Forms'},
+{title:'See the whole candidate pool.',copy:'Every source feeds the same pipeline. HR gets one place to search, compare and make the call.',list:['View role, match score, source, experience and candidate status.','Filter by role, status, source or score; search and page through results.','Move candidates between applied, shortlisted, hold, marked, rejected and selected.'],shot:'Candidates page · Search, filters and statuses'},
+{title:'Create the interview event.',copy:'Set up an interview once, then keep the event connected to the calendar your team already uses.',list:['Choose role, date, start/end time, online or offline mode, venue/link and candidate capacity.','Create the event in Google Calendar by default.','Sync relevant interview events created directly in Google Calendar back into the app.'],shot:'Interviews page · Event creation and calendar sync'},
+{title:'Fill the slots without the spreadsheet shuffle.',copy:'Choose candidates yourself or let the system allocate eligible, high-scoring candidates to available slots.',list:['Manual assignment lets HR pick from the eligible pool, best scores first.','Auto-Assign fills one event up to its maximum and backup capacity.','Auto-Assign All distributes eligible candidates across a role’s events in date order.'],shot:'Interview event · Candidate assignment'},
+{title:'Make the decision visible.',copy:'After interviews, update the candidate status. Selection captures the details needed for the offer.',list:['Mark candidates as selected or rejected from the Candidates page.','When selecting, add offered role, salary, location and joining date.','Review selected candidates in their dedicated table, with role and location filters.'],shot:'Selected Candidates · Offer details'},
+{title:'Send the next message, without rewriting it.',copy:'Use reusable templates to send consistent, personalized communication from the HR team’s Gmail account.',list:['Edit interview invitation and offer letter templates with a live preview.','Send invites for one event or all events; send offer letters to selected candidates.','Background sending tracks delivery flags so a retried batch does not email the same candidate twice.'],shot:'Templates page · Email editor and preview'}
+];
+let current=0;
+function renderStep(){const s=steps[current];document.querySelector('#step-count').textContent=`STEP ${String(current+1).padStart(2,'0')} / 07`;document.querySelector('#manual-title').textContent=s.title;document.querySelector('#manual-copy').textContent=s.copy;document.querySelector('#manual-list').innerHTML=s.list.map(x=>`<li>${x}</li>`).join('');document.querySelector('#manual-visual').innerHTML=`<div><b>Screenshot placeholder · ${s.shot}</b>Replace this panel with a real screenshot of this product screen.</div>`;document.querySelector('#prev-step').disabled=current===0;document.querySelector('#next-step').textContent=current===6?'Back to first step ↺':'Next step →';[...document.querySelectorAll('#manual-nav button')].forEach((b,i)=>b.classList.toggle('active',i===current))}
+document.querySelectorAll('#manual-nav button').forEach((b,i)=>b.addEventListener('click',()=>{current=i;renderStep()}));document.querySelector('#prev-step').addEventListener('click',()=>{current=Math.max(0,current-1);renderStep()});document.querySelector('#next-step').addEventListener('click',()=>{current=current===6?0:current+1;renderStep()});
+function openModal(){document.querySelector('#modal').classList.add('open')}function closeModal(){document.querySelector('#modal').classList.remove('open')}function toast(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}document.querySelector('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script>
+</body></html>
