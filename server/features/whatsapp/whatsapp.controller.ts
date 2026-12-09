@@ -1,6 +1,13 @@
+import { config } from '~~/server/config/env'
 import { AppError } from '~~/server/core/errors/app-error'
 import { defineApiHandler } from '~~/server/core/http/define-api-handler'
-import { connectWhatsApp, disconnectWhatsApp, getGroups, getWhatsAppStatus } from '~~/server/integrations/whatsapp/whatsapp.client'
+import {
+  connectWhatsApp,
+  disconnectWhatsApp,
+  getGroups,
+  getWhatsAppStatus,
+  WHATSAPP_DISABLED_REASON
+} from '~~/server/integrations/whatsapp/whatsapp.client'
 
 // The WhatsApp session itself lives in integrations/whatsapp; this is just its HTTP surface.
 export const whatsappController = {
@@ -8,7 +15,12 @@ export const whatsappController = {
   status: defineApiHandler(() => getWhatsAppStatus()),
 
   /** Starts the WhatsApp browser client on demand when the user clicks "Connect WhatsApp". */
-  connect: defineApiHandler(() => connectWhatsApp()),
+  connect: defineApiHandler(() => {
+    if (config.app.lowMemory) {
+      throw new AppError(503, 'WHATSAPP_DISABLED', WHATSAPP_DISABLED_REASON)
+    }
+    return connectWhatsApp()
+  }),
 
   /** Stops the WhatsApp browser client so RAM is freed when no longer needed. */
   disconnect: defineApiHandler(() => disconnectWhatsApp()),

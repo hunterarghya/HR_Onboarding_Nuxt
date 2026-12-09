@@ -166,6 +166,7 @@ const statusText = computed(() => ({
   qr: 'Waiting for you to scan the QR code',
   initializing: 'Starting browser… (may take 20–60s)',
   error: 'Connection failed — click Connect WhatsApp to retry',
+  disabled: 'Disabled (low-memory server)',
   disconnected: 'Not connected'
 } as Record<string, string>)[waStatus.value.status] ?? 'Not connected')
 
@@ -318,40 +319,51 @@ onUnmounted(() => {
 
         <!-- ===== 2. WhatsApp Connector Section ===== -->
         <UCard>
-          <div class="flex items-center justify-between flex-wrap gap-4">
-            <div class="flex items-center gap-4">
-              <div class="size-12 rounded-xl bg-success/10 flex items-center justify-center">
-                <UIcon name="i-lucide-message-circle" class="size-6 text-success" />
-              </div>
-              <div>
-                <p class="font-semibold text-lg">
-                  WhatsApp Connector
-                </p>
-                <div class="flex items-center gap-2 mt-0.5">
-                  <UChip :color="getStatusColor" standalone size="sm" />
-                  <span class="text-sm text-muted">{{ statusText }}</span>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+              <div class="flex items-center gap-4">
+                <div class="size-12 rounded-xl bg-success/10 flex items-center justify-center">
+                  <UIcon name="i-lucide-message-circle" class="size-6 text-success" />
                 </div>
+                <div>
+                  <p class="font-semibold text-lg">
+                    WhatsApp Connector
+                  </p>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <UChip :color="getStatusColor" standalone size="sm" />
+                    <span class="text-sm text-muted">{{ statusText }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <ActionButton
+                  v-if="waStatus.status !== 'ready' && waStatus.status !== 'authenticated' && waStatus.status !== 'disabled'"
+                  :label="waStatus.status === 'qr' ? 'View QR Code' : waStatus.status === 'initializing' ? 'Starting…' : 'Connect WhatsApp'"
+                  icon="i-lucide-qr-code"
+                  :loading="connectingWA"
+                  @click="handleConnectWA"
+                />
+                <UButton
+                  v-if="waStatus.status !== 'disconnected' && waStatus.status !== 'error' && waStatus.status !== 'disabled'"
+                  label="Disconnect"
+                  icon="i-lucide-power-off"
+                  color="neutral"
+                  variant="outline"
+                  :loading="disconnectingWA"
+                  @click="handleDisconnectWA"
+                />
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <ActionButton
-                v-if="waStatus.status !== 'ready' && waStatus.status !== 'authenticated'"
-                :label="waStatus.status === 'qr' ? 'View QR Code' : waStatus.status === 'initializing' ? 'Starting…' : 'Connect WhatsApp'"
-                icon="i-lucide-qr-code"
-                :loading="connectingWA"
-                @click="handleConnectWA"
-              />
-              <UButton
-                v-if="waStatus.status !== 'disconnected' && waStatus.status !== 'error'"
-                label="Disconnect"
-                icon="i-lucide-power-off"
-                color="neutral"
-                variant="outline"
-                :loading="disconnectingWA"
-                @click="handleDisconnectWA"
-              />
-            </div>
+            <UAlert
+              v-if="waStatus.status === 'disabled'"
+              icon="i-lucide-triangle-alert"
+              color="warning"
+              variant="subtle"
+              title="WhatsApp Connector Disabled"
+              :description="waStatus.lastError || 'WhatsApp connector feature is disabled temporarily for low memory servers.'"
+            />
           </div>
         </UCard>
 

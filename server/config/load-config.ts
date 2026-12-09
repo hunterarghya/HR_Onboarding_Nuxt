@@ -17,6 +17,8 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   // all: web + task workers + WhatsApp in one process. web: HTTP only (enqueues). worker: workers + WhatsApp.
   APP_ROLE: z.enum(['all', 'web', 'worker']).default('all'),
+  // Disables high-memory features like Chromium (WhatsApp) on constrained servers
+  SRV_LOW_MEMORY: z.enum(['true', 'false']).default('false'),
   // The https address this app is reachable on from the internet, e.g. https://hr.example.com (optional:
   // only Google Calendar push notifications need it)
   PUBLIC_BASE_URL: z.url({ protocol: /^https$/ }).optional(),
@@ -96,7 +98,12 @@ export const loadConfig = (source: Record<string, string | undefined>) => {
 
   return Object.freeze({
     env: env.NODE_ENV,
-    app: { role: env.APP_ROLE, timeZone: env.TIME_ZONE, publicBaseUrl: env.PUBLIC_BASE_URL?.replace(/\/+$/, '') },
+    app: {
+      role: env.APP_ROLE,
+      lowMemory: env.SRV_LOW_MEMORY === 'true',
+      timeZone: env.TIME_ZONE,
+      publicBaseUrl: env.PUBLIC_BASE_URL?.replace(/\/+$/, '')
+    },
     redis: { url: env.REDIS_URL },
     rateLimit: { multiplier: env.RATE_LIMIT_MULTIPLIER },
     tasks: { retryDelayMs: env.TASK_RETRY_DELAY_MS },

@@ -27,8 +27,15 @@ describe('loadConfig', () => {
       gemini: { apiKey: undefined, model: 'gemini-2.5-flash', baseUrl: undefined }
     })
     expect(config.qdrant.url).toBe('http://localhost:6333')
+    expect(config.app.lowMemory).toBe(false)
     expect(config.whatsapp.executablePath).toBeUndefined()
     expect(Object.isFrozen(config)).toBe(true)
+  })
+
+  it('parses SRV_LOW_MEMORY as a boolean', () => {
+    expect(loadConfig({ ...validEnv, SRV_LOW_MEMORY: 'true' }).app.lowMemory).toBe(true)
+    expect(loadConfig({ ...validEnv, SRV_LOW_MEMORY: 'false' }).app.lowMemory).toBe(false)
+    expect(() => loadConfig({ ...validEnv, SRV_LOW_MEMORY: 'yes' })).toThrow(/SRV_LOW_MEMORY/)
   })
 
   it('takes an IANA time zone for interview times, Asia/Kolkata by default', () => {

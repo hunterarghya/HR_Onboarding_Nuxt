@@ -7,6 +7,10 @@ import { destroyWhatsApp } from '~~/server/integrations/whatsapp/whatsapp.client
 // "Connect WhatsApp" in the UI starts it on demand.
 export default defineNitroPlugin((nitroApp) => {
   if (!roleDuties(config.app.role).runsWhatsApp) return
+  if (config.app.lowMemory) {
+    console.log('[Plugin] WhatsApp disabled (SRV_LOW_MEMORY=true)')
+    return
+  }
   console.log(`[Plugin] WhatsApp standing by (on-demand mode; APP_ROLE=${config.app.role})`)
   nitroApp.hooks.hook('close', () => destroyWhatsApp())
 })

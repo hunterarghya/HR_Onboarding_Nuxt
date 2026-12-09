@@ -34,6 +34,8 @@ const PROTOCOL_TIMEOUT_MS = 180_000
 const AUTH_TIMEOUT_MS = 180_000
 const MAX_START_FAILURES = 3
 
+export const WHATSAPP_DISABLED_REASON = 'WhatsApp connector feature is disabled temporarily for low memory servers.'
+
 let client: WAClient | null = null
 let qrCodeData: string | null = null
 let status = 'disconnected'
@@ -179,6 +181,13 @@ const scheduleRestart = async (delayMs: number): Promise<void> => {
 }
 
 export const initWhatsApp = (trigger: 'manual' | 'retry' = 'manual'): void => {
+  if (config.app.lowMemory) {
+    status = 'disabled'
+    phase = 'disabled'
+    lastError = WHATSAPP_DISABLED_REASON
+    waLog('initWhatsApp() blocked', 'SRV_LOW_MEMORY=true')
+    return
+  }
   if (initialized || destroying) {
     waLog('initWhatsApp() skipped', `initialized=${initialized} destroying=${Boolean(destroying)} status=${status}`)
     return
@@ -362,6 +371,10 @@ export const initWhatsApp = (trigger: 'manual' | 'retry' = 'manual'): void => {
 }
 
 export const connectWhatsApp = (): WhatsAppClientStatus => {
+  if (config.app.lowMemory) {
+    waLog('connectWhatsApp() blocked', 'SRV_LOW_MEMORY=true')
+    return getWhatsAppStatus()
+  }
   if (status === 'ready' || status === 'authenticated') {
     waLog('connectWhatsApp() ignored; already active', `status=${status}`)
     return getWhatsAppStatus()
@@ -398,7 +411,12 @@ export const disconnectWhatsApp = async (): Promise<WhatsAppClientStatus> => {
   return getWhatsAppStatus()
 }
 
-export const getWhatsAppStatus = (): WhatsAppClientStatus => ({ status, qrCodeData, phase, lastError })
+export const getWhatsAppStatus = (): WhatsAppClientStatus => {
+  if (config.app.lowMemory) {
+    return { status: 'disabled', qrCodeData: null, phase: 'disabled', lastError: WHATSAPP_DISABLED_REASON }
+  }
+  return { status, qrCodeData, phase, lastError }
+}
 
 export const getGroups = async () => {
   if (status !== 'ready') {
